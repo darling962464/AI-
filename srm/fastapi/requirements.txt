@@ -1,0 +1,14 @@
+fastapi==0.143.3
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.4
+pymysql==1.2.3
+cryptography==50.0.2
+PyJWT==2.15.1
+python-multipart==0.0.32
+httpx==0.28.1
+pydantic==2.14.3
+pydantic-settings==2.16.0
+langgraph==1.2.24  # 多智能体编排: 决定先问谁、再问谁
+langchain==1.5.2  # 搭智能体用: 把模型和工具绑成一个会自己调工具的助手(create_agent), 定义工具用 @tool
+langchain-openai==1.8.5  # 通用模型客户端: OpenAI 兼容协议, 各家共用
+sse-starlette==3.7.1  # 把回答像打字机一样一段段推给前端

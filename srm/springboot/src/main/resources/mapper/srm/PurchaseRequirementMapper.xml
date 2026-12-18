@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.PurchaseRequirementMapper">
+    <resultMap id="PurchaseRequirementResult" type="PurchaseRequirement">
+        <id property="requirementId" column="requirement_id"/>
+        <result property="requirementNo" column="requirement_no"/>
+        <result property="applyDept" column="apply_dept"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="status" column="status"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="auditBy" column="audit_by"/>
+        <result property="auditTime" column="audit_time"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+        <result property="auditByName" column="audit_by_name"/>
+        <result property="itemCount" column="item_count"/>
+    </resultMap>
+
+    <!--分页查询采购申请列表（关联采购员，统计明细条数；buyerScopeId 用于数据权限过滤）-->
+    <select id="selectRequirementList" resultMap="PurchaseRequirementResult">
+        select p.requirement_id, p.requirement_no, p.apply_dept, p.buyer_id, p.total_amount,
+               p.status, p.audit_status, p.audit_by, p.audit_time, p.audit_remark, p.remark, p.create_time,
+               u.user_name as buyer_name,
+               (select count(1) from srm_purchase_requirement_item i where i.requirement_id = p.requirement_id) as item_count
+        from srm_purchase_requirement p
+        left join user u on p.buyer_id = u.user_id
+        <where>
+            <if test="query.requirementNo != null and query.requirementNo != ''">
+                and p.requirement_no like concat('%', #{query.requirementNo}, '%')
+            </if>
+            <if test="query.applyDept != null and query.applyDept != ''">
+                and p.apply_dept like concat('%', #{query.applyDept}, '%')
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and p.status = #{query.status}
+            </if>
+            <if test="query.createTimeFrom != null and query.createTimeFrom != ''">
+                and p.create_time &gt;= concat(#{query.createTimeFrom}, ' 00:00:00')
+            </if>
+            <if test="query.createTimeTo != null and query.createTimeTo != ''">
+                and p.create_time &lt;= concat(#{query.createTimeTo}, ' 23:59:59')
+            </if>
+            <if test="query.buyerScopeId != null">
+                and p.buyer_id = #{query.buyerScopeId}
+            </if>
+        </where>
+        order by p.requirement_id desc
+    </select>
+
+    <!--根据ID查询采购申请详情（关联采购员与审批人姓名）-->
+    <select id="selectRequirementById" resultMap="PurchaseRequirementResult">
+        select p.requirement_id, p.requirement_no, p.apply_dept, p.buyer_id, p.total_amount,
+               p.status, p.audit_status, p.audit_by, p.audit_time, p.audit_remark, p.remark, p.create_time,
+               u.user_name as buyer_name, u2.user_name as audit_by_name
+        from srm_purchase_requirement p
+        left join user u on p.buyer_id = u.user_id
+        left join user u2 on p.audit_by = u2.user_id
+        where p.requirement_id = #{requirementId}
+    </select>
+
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxRequirementNo" resultType="string">
+        select max(requirement_no)
+        from srm_purchase_requirement
+        where requirement_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

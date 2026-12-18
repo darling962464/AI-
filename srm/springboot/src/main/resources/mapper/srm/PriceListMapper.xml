@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.PriceListMapper">
+    <resultMap id="PriceListResult" type="PriceList">
+        <id property="priceId" column="price_id"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="materialId" column="material_id"/>
+        <result property="price" column="price"/>
+        <result property="taxRate" column="tax_rate"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="materialCode" column="material_code"/>
+        <result property="materialName" column="material_name"/>
+        <result property="materialSpec" column="material_spec"/>
+        <result property="unit" column="unit"/>
+    </resultMap>
+
+    <!--分页查询价目列表（关联供应商与物料，到期状态由 Service 根据起止日期计算）-->
+    <select id="selectPriceListList" resultMap="PriceListResult">
+        select p.price_id, p.supplier_id, p.material_id, p.price, p.tax_rate,
+               p.start_date, p.end_date, p.remark, p.create_time,
+               s.supplier_code, s.supplier_name,
+               m.material_code, m.material_name, m.spec as material_spec, m.unit
+        from srm_price_list p
+        left join srm_supplier s on p.supplier_id = s.supplier_id
+        left join srm_material m on p.material_id = m.material_id
+        <where>
+            <if test="query.supplierId != null">
+                and p.supplier_id = #{query.supplierId}
+            </if>
+            <if test="query.materialId != null">
+                and p.material_id = #{query.materialId}
+            </if>
+            <if test="query.startDateFrom != null">
+                and p.start_date &gt;= #{query.startDateFrom}
+            </if>
+            <if test="query.startDateTo != null">
+                and p.start_date &lt;= #{query.startDateTo}
+            </if>
+            <if test="query.endDateFrom != null">
+                and p.end_date &gt;= #{query.endDateFrom}
+            </if>
+            <if test="query.endDateTo != null">
+                and p.end_date &lt;= #{query.endDateTo}
+            </if>
+        </where>
+        order by p.price_id desc
+    </select>
+</mapper>

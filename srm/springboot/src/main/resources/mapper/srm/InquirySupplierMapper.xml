@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.InquirySupplierMapper">
+    <resultMap id="InquirySupplierResult" type="InquirySupplier">
+        <id property="inviteId" column="invite_id"/>
+        <result property="inquiryId" column="inquiry_id"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="quoted" column="quoted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="supplierLevel" column="supplier_level"/>
+        <result property="supplierStatus" column="supplier_status"/>
+    </resultMap>
+
+    <!--查询询价单的受邀供应商列表（关联供应商档案带出分级与最新状态）-->
+    <select id="selectByInquiryId" resultMap="InquirySupplierResult">
+        select i.invite_id, i.inquiry_id, i.supplier_id, i.supplier_code, i.supplier_name,
+               i.quoted, i.create_time, s.supplier_level, s.supplier_status
+        from srm_inquiry_supplier i
+        left join srm_supplier s on i.supplier_id = s.supplier_id
+        where i.inquiry_id = #{inquiryId}
+        order by i.invite_id asc
+    </select>
+</mapper>

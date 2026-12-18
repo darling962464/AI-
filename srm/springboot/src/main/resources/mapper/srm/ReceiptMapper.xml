@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.ReceiptMapper">
+    <resultMap id="ReceiptResult" type="Receipt">
+        <id property="receiptId" column="receipt_id"/>
+        <result property="receiptNo" column="receipt_no"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="deliveryNo" column="delivery_no"/>
+        <result property="receiveDate" column="receive_date"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+        <result property="itemCount" column="item_count"/>
+        <result property="totalQuantity" column="total_quantity"/>
+    </resultMap>
+
+    <resultMap id="ReceivableOrderResult" type="PurchaseOrder">
+        <id property="purchaseOrderId" column="purchase_order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="contractId" column="contract_id"/>
+        <result property="contractNo" column="contract_no"/>
+        <result property="sourceInquiryId" column="source_inquiry_id"/>
+        <result property="sourceInquiryNo" column="source_inquiry_no"/>
+        <result property="deliveryAddress" column="delivery_address"/>
+        <result property="paymentTerms" column="payment_terms"/>
+        <result property="amount" column="amount"/>
+        <result property="status" column="status"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="auditBy" column="audit_by"/>
+        <result property="auditTime" column="audit_time"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="closeReason" column="close_reason"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+    </resultMap>
+
+    <!--分页查询收货单列表（关联采购员；buyerScopeId 用于数据权限过滤）-->
+    <select id="selectReceiptList" resultMap="ReceiptResult">
+        select r.receipt_id, r.receipt_no, r.order_id, r.order_no, r.supplier_id, r.supplier_code, r.supplier_name,
+               r.buyer_id, r.delivery_no, r.receive_date, r.remark, r.create_time,
+               u.user_name as buyer_name,
+               (select count(1) from srm_receipt_item i where i.receipt_id = r.receipt_id) as item_count,
+               (select coalesce(sum(i.quantity), 0) from srm_receipt_item i where i.receipt_id = r.receipt_id) as total_quantity
+        from srm_receipt r
+        left join user u on r.buyer_id = u.user_id
+        <where>
+            <if test="query.receiptNo != null and query.receiptNo != ''">
+                and r.receipt_no like concat('%', #{query.receiptNo}, '%')
+            </if>
+            <if test="query.orderNo != null and query.orderNo != ''">
+                and r.order_no like concat('%', #{query.orderNo}, '%')
+            </if>
+            <if test="query.supplierName != null and query.supplierName != ''">
+                and r.supplier_name like concat('%', #{query.supplierName}, '%')
+            </if>
+            <if test="query.receiveDateFrom != null and query.receiveDateFrom != ''">
+                and r.receive_date &gt;= #{query.receiveDateFrom}
+            </if>
+            <if test="query.receiveDateTo != null and query.receiveDateTo != ''">
+                and r.receive_date &lt;= #{query.receiveDateTo}
+            </if>
+            <if test="query.buyerScopeId != null">
+                and r.buyer_id = #{query.buyerScopeId}
+            </if>
+        </where>
+        order by r.receipt_id desc
+    </select>
+
+    <!--根据ID查询收货单详情（关联采购员姓名）-->
+    <select id="selectReceiptById" resultMap="ReceiptResult">
+        select r.receipt_id, r.receipt_no, r.order_id, r.order_no, r.supplier_id, r.supplier_code, r.supplier_name,
+               r.buyer_id, r.delivery_no, r.receive_date, r.remark, r.create_time,
+               u.user_name as buyer_name
+        from srm_receipt r
+        left join user u on r.buyer_id = u.user_id
+        where r.receipt_id = #{receiptId}
+    </select>
+
+    <!--查询可收货订单列表（已审批未完结且存在未收齐明细）-->
+    <select id="selectReceivableOrderList" resultMap="ReceivableOrderResult">
+        select o.purchase_order_id, o.order_no, o.supplier_id, o.supplier_code, o.supplier_name,
+               o.buyer_id, o.contract_id, o.contract_no, o.source_inquiry_id, o.source_inquiry_no,
+               o.delivery_address, o.payment_terms, o.amount, o.status,
+               o.audit_status, o.audit_by, o.audit_time, o.audit_remark, o.close_reason,
+               o.remark, o.create_time,
+               u.user_name as buyer_name
+        from srm_purchase_order o
+        left join user u on o.buyer_id = u.user_id
+        where o.status in ('APPROVED', 'PARTIAL')
+          and exists (select 1 from srm_purchase_order_item i
+                      where i.order_id = o.purchase_order_id
+                        and i.received_quantity &lt; i.quantity)
+        <if test="buyerScopeId != null">
+            and o.buyer_id = #{buyerScopeId}
+        </if>
+        order by o.purchase_order_id desc
+    </select>
+
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxReceiptNo" resultType="string">
+        select max(receipt_no)
+        from srm_receipt
+        where receipt_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

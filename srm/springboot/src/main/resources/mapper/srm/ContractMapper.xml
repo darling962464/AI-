@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.ContractMapper">
+    <resultMap id="ContractResult" type="Contract">
+        <id property="contractId" column="contract_id"/>
+        <result property="contractNo" column="contract_no"/>
+        <result property="contractName" column="contract_name"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="sourceInquiryId" column="source_inquiry_id"/>
+        <result property="sourceInquiryNo" column="source_inquiry_no"/>
+        <result property="amount" column="amount"/>
+        <result property="paymentTerms" column="payment_terms"/>
+        <result property="effectiveDate" column="effective_date"/>
+        <result property="expireDate" column="expire_date"/>
+        <result property="signDate" column="sign_date"/>
+        <result property="contractFile" column="contract_file"/>
+        <result property="status" column="status"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="auditBy" column="audit_by"/>
+        <result property="auditTime" column="audit_time"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="terminateReason" column="terminate_reason"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+        <result property="auditByName" column="audit_by_name"/>
+    </resultMap>
+
+    <!--分页查询合同列表（关联采购员；buyerScopeId 用于数据权限过滤）-->
+    <select id="selectContractList" resultMap="ContractResult">
+        select c.contract_id, c.contract_no, c.contract_name, c.supplier_id, c.supplier_code, c.supplier_name,
+               c.buyer_id, c.source_inquiry_id, c.source_inquiry_no, c.amount, c.payment_terms,
+               c.effective_date, c.expire_date, c.sign_date, c.contract_file, c.status,
+               c.audit_status, c.audit_by, c.audit_time, c.audit_remark, c.terminate_reason,
+               c.remark, c.create_time,
+               u.user_name as buyer_name
+        from srm_contract c
+        left join user u on c.buyer_id = u.user_id
+        <where>
+            <if test="query.contractNo != null and query.contractNo != ''">
+                and c.contract_no like concat('%', #{query.contractNo}, '%')
+            </if>
+            <if test="query.contractName != null and query.contractName != ''">
+                and c.contract_name like concat('%', #{query.contractName}, '%')
+            </if>
+            <if test="query.supplierId != null">
+                and c.supplier_id = #{query.supplierId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and c.status = #{query.status}
+            </if>
+            <if test="query.expireDateFrom != null and query.expireDateFrom != ''">
+                and c.expire_date &gt;= #{query.expireDateFrom}
+            </if>
+            <if test="query.expireDateTo != null and query.expireDateTo != ''">
+                and c.expire_date &lt;= #{query.expireDateTo}
+            </if>
+            <if test="query.buyerScopeId != null">
+                and c.buyer_id = #{query.buyerScopeId}
+            </if>
+        </where>
+        order by c.contract_id desc
+    </select>
+
+    <!--根据ID查询合同详情（关联采购员与审批人姓名）-->
+    <select id="selectContractById" resultMap="ContractResult">
+        select c.contract_id, c.contract_no, c.contract_name, c.supplier_id, c.supplier_code, c.supplier_name,
+               c.buyer_id, c.source_inquiry_id, c.source_inquiry_no, c.amount, c.payment_terms,
+               c.effective_date, c.expire_date, c.sign_date, c.contract_file, c.status,
+               c.audit_status, c.audit_by, c.audit_time, c.audit_remark, c.terminate_reason,
+               c.remark, c.create_time,
+               u.user_name as buyer_name, u2.user_name as audit_by_name
+        from srm_contract c
+        left join user u on c.buyer_id = u.user_id
+        left join user u2 on c.audit_by = u2.user_id
+        where c.contract_id = #{contractId}
+    </select>
+
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxContractNo" resultType="string">
+        select max(contract_no)
+        from srm_contract
+        where contract_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

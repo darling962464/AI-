@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.QuotationMapper">
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxQuotationNo" resultType="string">
+        select max(quotation_no)
+        from srm_quotation
+        where quotation_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

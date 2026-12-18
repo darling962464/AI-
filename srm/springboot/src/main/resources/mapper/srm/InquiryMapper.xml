@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.InquiryMapper">
+    <resultMap id="InquiryResult" type="Inquiry">
+        <id property="inquiryId" column="inquiry_id"/>
+        <result property="inquiryNo" column="inquiry_no"/>
+        <result property="title" column="title"/>
+        <result property="requirementId" column="requirement_id"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="deadline" column="deadline"/>
+        <result property="paymentTerms" column="payment_terms"/>
+        <result property="deliveryTerms" column="delivery_terms"/>
+        <result property="status" column="status"/>
+        <result property="inviteRemark" column="invite_remark"/>
+        <result property="failReason" column="fail_reason"/>
+        <result property="cancelReason" column="cancel_reason"/>
+        <result property="awardQuotationId" column="award_quotation_id"/>
+        <result property="awardSupplierId" column="award_supplier_id"/>
+        <result property="awardSupplierCode" column="award_supplier_code"/>
+        <result property="awardSupplierName" column="award_supplier_name"/>
+        <result property="awardTotalAmount" column="award_total_amount"/>
+        <result property="awardReason" column="award_reason"/>
+        <result property="awardTime" column="award_time"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+        <result property="requirementNo" column="requirement_no"/>
+        <result property="itemCount" column="item_count"/>
+    </resultMap>
+
+    <!--分页查询询价单列表（关联采购员，统计明细条数；buyerScopeId 用于数据权限过滤）-->
+    <select id="selectInquiryList" resultMap="InquiryResult">
+        select i.inquiry_id, i.inquiry_no, i.title, i.requirement_id, i.buyer_id, i.deadline,
+               i.payment_terms, i.delivery_terms, i.status, i.invite_remark, i.fail_reason,
+               i.cancel_reason, i.remark, i.create_time,
+               u.user_name as buyer_name,
+               (select count(1) from srm_inquiry_item it where it.inquiry_id = i.inquiry_id) as item_count
+        from srm_inquiry i
+        left join user u on i.buyer_id = u.user_id
+        <where>
+            <if test="query.inquiryNo != null and query.inquiryNo != ''">
+                and i.inquiry_no like concat('%', #{query.inquiryNo}, '%')
+            </if>
+            <if test="query.title != null and query.title != ''">
+                and i.title like concat('%', #{query.title}, '%')
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and i.status = #{query.status}
+            </if>
+            <if test="query.createTimeFrom != null and query.createTimeFrom != ''">
+                and i.create_time &gt;= concat(#{query.createTimeFrom}, ' 00:00:00')
+            </if>
+            <if test="query.createTimeTo != null and query.createTimeTo != ''">
+                and i.create_time &lt;= concat(#{query.createTimeTo}, ' 23:59:59')
+            </if>
+            <if test="query.buyerScopeId != null">
+                and i.buyer_id = #{query.buyerScopeId}
+            </if>
+        </where>
+        order by i.inquiry_id desc
+    </select>
+
+    <!--根据ID查询询价单详情（关联采购员与来源申请单号）-->
+    <select id="selectInquiryById" resultMap="InquiryResult">
+        select i.inquiry_id, i.inquiry_no, i.title, i.requirement_id, i.buyer_id, i.deadline,
+               i.payment_terms, i.delivery_terms, i.status, i.invite_remark, i.fail_reason,
+               i.cancel_reason, i.award_quotation_id, i.award_supplier_id, i.award_supplier_code,
+               i.award_supplier_name, i.award_total_amount, i.award_reason, i.award_time,
+               i.remark, i.create_time,
+               u.user_name as buyer_name, r.requirement_no as requirement_no
+        from srm_inquiry i
+        left join user u on i.buyer_id = u.user_id
+        left join srm_purchase_requirement r on i.requirement_id = r.requirement_id
+        where i.inquiry_id = #{inquiryId}
+    </select>
+
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxInquiryNo" resultType="string">
+        select max(inquiry_no)
+        from srm_inquiry
+        where inquiry_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

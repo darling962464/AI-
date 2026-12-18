@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.SupplierMapper">
+    <resultMap id="SupplierResult" type="Supplier">
+        <id property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="supplierLevel" column="supplier_level"/>
+        <result property="supplierStatus" column="supplier_status"/>
+        <result property="address" column="address"/>
+        <result property="contactName" column="contact_name"/>
+        <result property="contactPhone" column="contact_phone"/>
+        <result property="bankName" column="bank_name"/>
+        <result property="bankAccount" column="bank_account"/>
+        <result property="accountName" column="account_name"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="tags" column="tags"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+    </resultMap>
+
+    <!--分页查询供应商列表（关联查询负责采购员姓名）-->
+    <select id="selectSupplierList" resultMap="SupplierResult">
+        select s.*, u.user_name as buyer_name
+        from srm_supplier s
+        left join user u on s.buyer_id = u.user_id
+        <where>
+            <if test="supplier.supplierCode != null and supplier.supplierCode != ''">
+                and s.supplier_code like concat('%', #{supplier.supplierCode}, '%')
+            </if>
+            <if test="supplier.supplierName != null and supplier.supplierName != ''">
+                and s.supplier_name like concat('%', #{supplier.supplierName}, '%')
+            </if>
+            <if test="supplier.supplierStatus != null and supplier.supplierStatus != ''">
+                and s.supplier_status = #{supplier.supplierStatus}
+            </if>
+            <if test="supplier.supplierLevel != null and supplier.supplierLevel != ''">
+                and s.supplier_level = #{supplier.supplierLevel}
+            </if>
+            <if test="supplier.buyerId != null">
+                and s.buyer_id = #{supplier.buyerId}
+            </if>
+        </where>
+        order by s.supplier_id desc
+    </select>
+
+    <!--根据ID查询供应商详情（关联查询负责采购员姓名）-->
+    <select id="selectSupplierById" resultMap="SupplierResult">
+        select s.*, u.user_name as buyer_name
+        from srm_supplier s
+        left join user u on s.buyer_id = u.user_id
+        where s.supplier_id = #{supplierId}
+    </select>
+</mapper>

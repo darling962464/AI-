@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fast.srm.mapper.PurchaseOrderMapper">
+    <resultMap id="PurchaseOrderResult" type="PurchaseOrder">
+        <id property="purchaseOrderId" column="purchase_order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="supplierId" column="supplier_id"/>
+        <result property="supplierCode" column="supplier_code"/>
+        <result property="supplierName" column="supplier_name"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="contractId" column="contract_id"/>
+        <result property="contractNo" column="contract_no"/>
+        <result property="sourceInquiryId" column="source_inquiry_id"/>
+        <result property="sourceInquiryNo" column="source_inquiry_no"/>
+        <result property="deliveryAddress" column="delivery_address"/>
+        <result property="paymentTerms" column="payment_terms"/>
+        <result property="amount" column="amount"/>
+        <result property="status" column="status"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="auditBy" column="audit_by"/>
+        <result property="auditTime" column="audit_time"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="closeReason" column="close_reason"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="buyerName" column="buyer_name"/>
+        <result property="auditByName" column="audit_by_name"/>
+    </resultMap>
+
+    <!--分页查询订单列表（关联采购员；buyerScopeId 用于数据权限过滤）-->
+    <select id="selectOrderList" resultMap="PurchaseOrderResult">
+        select o.purchase_order_id, o.order_no, o.supplier_id, o.supplier_code, o.supplier_name,
+               o.buyer_id, o.contract_id, o.contract_no, o.source_inquiry_id, o.source_inquiry_no,
+               o.delivery_address, o.payment_terms, o.amount, o.status,
+               o.audit_status, o.audit_by, o.audit_time, o.audit_remark, o.close_reason,
+               o.remark, o.create_time,
+               u.user_name as buyer_name
+        from srm_purchase_order o
+        left join user u on o.buyer_id = u.user_id
+        <where>
+            <if test="query.orderNo != null and query.orderNo != ''">
+                and o.order_no like concat('%', #{query.orderNo}, '%')
+            </if>
+            <if test="query.supplierId != null">
+                and o.supplier_id = #{query.supplierId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and o.status = #{query.status}
+            </if>
+            <if test="query.createTimeFrom != null and query.createTimeFrom != ''">
+                and o.create_time &gt;= concat(#{query.createTimeFrom}, ' 00:00:00')
+            </if>
+            <if test="query.createTimeTo != null and query.createTimeTo != ''">
+                and o.create_time &lt;= concat(#{query.createTimeTo}, ' 23:59:59')
+            </if>
+            <if test="query.buyerScopeId != null">
+                and o.buyer_id = #{query.buyerScopeId}
+            </if>
+        </where>
+        order by o.purchase_order_id desc
+    </select>
+
+    <!--根据ID查询订单详情（关联采购员与审批人姓名）-->
+    <select id="selectOrderById" resultMap="PurchaseOrderResult">
+        select o.purchase_order_id, o.order_no, o.supplier_id, o.supplier_code, o.supplier_name,
+               o.buyer_id, o.contract_id, o.contract_no, o.source_inquiry_id, o.source_inquiry_no,
+               o.delivery_address, o.payment_terms, o.amount, o.status,
+               o.audit_status, o.audit_by, o.audit_time, o.audit_remark, o.close_reason,
+               o.remark, o.create_time,
+               u.user_name as buyer_name, u2.user_name as audit_by_name
+        from srm_purchase_order o
+        left join user u on o.buyer_id = u.user_id
+        left join user u2 on o.audit_by = u2.user_id
+        where o.purchase_order_id = #{purchaseOrderId}
+    </select>
+
+    <!--查询指定前缀下当日最大单号（单号生成用）-->
+    <select id="selectMaxOrderNo" resultType="string">
+        select max(order_no)
+        from srm_purchase_order
+        where order_no like concat(#{prefix}, '%')
+    </select>
+</mapper>
